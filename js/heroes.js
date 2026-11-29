@@ -142,6 +142,14 @@ Rafaela|roam|Support|magic|heal
 Floryn|roam|Support|magic|heal
 Mathilda|roam|Support|magic|dash shield
 Diggie|roam|Support|magic|cleanse
+Hirara|jungle|Assassin|phys|burst dash elusive
+Julian|jungle|Assassin|magic|burst dash cc elusive
+Kalea|roam|Support|phys|cc engage heal
+Marcel|roam|Support|phys|tank cc engage
+Obsidia|gold|Marksman|phys|burst dash
+Sora|exp|Fighter|phys|burst dash cc elusive
+Suyou|jungle|Assassin|phys|burst dash
+Zetian|mid|Mage|magic|burst cc poke
 `;
 
 const HEROES = HERO_DATA.trim().split("\n").map((line) => {
