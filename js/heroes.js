@@ -209,3 +209,23 @@ const HERO_TIPS = {
 
 // Starting hero pool (you can change it in the My heroes tab).
 const DEFAULT_POOL = ["Freya", "Esmeralda", "Tigreal", "Atlas"];
+
+// ---------- Merge downloaded hero snapshot (js/hero-snapshot.js) ----------
+// Adds heroes missing from HERO_DATA (new releases) and the in-game counter lists.
+const SNAP_COUNTERS = {}; // hero -> heroes that counter it
+const HERO_IDS = {};      // hero name -> game hero ID (used for live stats)
+if (typeof HERO_SNAPSHOT !== "undefined") {
+  const have = new Set(HEROES.map((h) => h.name));
+  HERO_SNAPSHOT.heroes.forEach((s) => {
+    HERO_IDS[s.name] = s.id;
+    SNAP_COUNTERS[s.name] = s.counteredBy;
+    if (!have.has(s.name)) {
+      const role = s.roles[0] || "Fighter";
+      HEROES.push({ name: s.name, lanes: s.lanes.length ? s.lanes : ["exp"], role,
+        dmg: ["Mage", "Support"].includes(role) ? "magic" : "phys", tags: [], newHero: true });
+    }
+  });
+  HEROES.sort((a, b) => a.name.localeCompare(b.name));
+}
+const HERO_BY_ID = Object.fromEntries(Object.entries(HERO_IDS).map(([n, id]) => [id, n]));
+const countersOf = (enemy) => [...new Set([...(HARD_COUNTERS[enemy] || []), ...(SNAP_COUNTERS[enemy] || [])])];

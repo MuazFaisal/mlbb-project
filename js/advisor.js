@@ -14,7 +14,7 @@ function countTags(heroes) {
 const n = (c, t) => c[t] || 0;
 
 // ---------- Hero picks ----------
-function recommendHeroes({ enemies, allies, lane, myPool }) {
+function recommendHeroes({ enemies, allies, lane, myPool, live = {} }) {
   const e = countTags(enemies);
   const a = countTags(allies);
   const taken = new Set([...enemies, ...allies].map((h) => h.name));
@@ -28,7 +28,11 @@ function recommendHeroes({ enemies, allies, lane, myPool }) {
     const has = (t) => h.tags.includes(t);
 
     enemies.forEach((en) => {
-      if ((HARD_COUNTERS[en.name] || []).includes(h.name)) add(4, `hard counter to ${en.name}`);
+      const manual = (HARD_COUNTERS[en.name] || []).includes(h.name);
+      const game = (SNAP_COUNTERS[en.name] || []).includes(h.name);
+      if (manual || game) add(manual && game ? 5 : manual ? 4 : 3, `counters ${en.name}`);
+      const inc = (live[en.name] || {})[h.name];
+      if (inc > 0) add(Math.min(5, Math.max(1, Math.round(inc * 100))), `+${(inc * 100).toFixed(1)}% win rate vs ${en.name}`);
     });
     if (n(e, "dash") + n(e, "elusive") >= 2 && has("antiDash")) add(3, "stops their dashes");
     if (n(e, "heal") + n(e, "shield") >= 2 && has("antiHeal")) add(3, "cuts their heals/shields");

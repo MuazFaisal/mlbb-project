@@ -16,7 +16,53 @@ const state = {
   draft: { enemy: [], ally: [], me: [] },
   pool: new Set(store.get("pool", DEFAULT_POOL)),
   log: store.get("log", []),
+  rank: store.get("rank", "mythic"),
+  live: store.get("live", {}), // enemy -> { t, rank, data: { counterName: winRateIncrease } }
+  liveStatus: {},              // enemy -> "ok" | "fail" | "loading"
 };
+
+// ---------- Live stats (Rone Arena API) ----------
+const API_BASES = ["https://arena.rone.dev/api", "https://arena.fastapicloud.dev/api"];
+const DAY = 24 * 3600 * 1000;
+function liveFor(enemies) {
+  const out = {};
+  enemies.forEach((n) => { const c = state.live[n]; if (c && c.rank === state.rank) out[n] = c.data; });
+  return out;
+}
+async function fetchLive(name) {
+  const c = state.live[name];
+  if (c && c.rank === state.rank && Date.now() - c.t < DAY) { state.liveStatus[name] = "ok"; return; }
+  const id = HERO_IDS[name];
+  if (!id || state.liveStatus[name] === "loading") return;
+  state.liveStatus[name] = "loading"; renderLiveStatus();
+  for (const base of API_BASES) {
+    try {
+      const r = await fetch(`${base}/heroes/${id}/counters?rank=${state.rank}&days=7&size=1`);
+      const j = await r.json();
+      const rec = j && j.code === 0 && j.data.records[0];
+      if (!rec) continue;
+      const data = {};
+      (rec.data.sub_hero || []).forEach((x) => { const n = HERO_BY_ID[x.heroid]; if (n) data[n] = x.increase_win_rate; });
+      state.live[name] = { t: Date.now(), rank: state.rank, data };
+      store.set("live", state.live);
+      state.liveStatus[name] = "ok";
+      renderResults();
+      return;
+    } catch {}
+  }
+  state.liveStatus[name] = c ? "ok" : "fail"; // keep older saved data if we have it
+  renderResults();
+}
+function renderLiveStatus() {
+  const box = document.getElementById("liveStatus"); if (!box) return;
+  const en = state.draft.enemy;
+  if (!en.length) { box.textContent = ""; return; }
+  const ok = en.filter((n) => state.liveStatus[n] === "ok").length;
+  const loading = en.some((n) => state.liveStatus[n] === "loading");
+  const fail = en.filter((n) => state.liveStatus[n] === "fail");
+  box.textContent = loading ? "Loading live win rates…"
+    : `Live win rates (${state.rank}, last 7 days): ${ok}/${en.length} heroes` + (fail.length ? ` — not available now for ${fail.join(", ")} (API busy, try again later)` : "");
+}
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, html = "") => Object.assign(document.createElement(tag), attrs, html ? { innerHTML: html } : {});
@@ -40,6 +86,11 @@ function renderLanes() {
     b.onclick = () => { state.lane = k; store.set("lane", k); renderLanes(); renderResults(); };
     box.append(b);
   });
+}
+function renderRank() {
+  const sel = document.getElementById("rank");
+  sel.value = state.rank;
+  sel.onchange = () => { state.rank = sel.value; store.set("rank", sel.value); state.liveStatus = {}; renderResults(); };
 }
 function renderRoles() {
   const box = $("#roles"); box.innerHTML = "";
@@ -74,7 +125,7 @@ function renderGrid() {
   const used = usedNames();
   const grid = $("#grid"); grid.innerHTML = "";
   HEROES.filter((h) => (state.role === "All" || h.role === state.role) && h.name.toLowerCase().includes(q)).forEach((h) => {
-    const b = el("button", { className: "hero" + (used.has(h.name) ? " used" : "") + (state.pool.has(h.name) ? " pool" : "") }, `${esc(h.name)}<small>${h.role}</small>`);
+    const b = el("button", { className: "hero" + (used.has(h.name) ? " used" : "") + (state.pool.has(h.name) ? " pool" : "") }, `${esc(h.name)}<small>${h.role}${h.newHero ? " · new" : ""}</small>`);
     b.onclick = () => addHero(h.name);
     grid.append(b);
   });
@@ -103,6 +154,9 @@ function renderResults() {
   const me = state.draft.me.length ? byName[state.draft.me[0]] : null;
   const laneLabel = LANES.find((l) => l[0] === state.lane)[1];
 
+  state.draft.enemy.forEach((n) => { if (!state.liveStatus[n]) fetchLive(n); });
+  if (enemies.length) { box.append(el("p", { id: "liveStatus", className: "muted", style: "margin:0 0 8px" })); renderLiveStatus(); }
+
   if (!enemies.length && !me) {
     box.append(el("div", { className: "card" }, `<p class="muted">Add the enemy heroes as they get picked. Suggestions show up here.</p>`));
     return;
@@ -110,7 +164,7 @@ function renderResults() {
 
   // Picks
   if (!me && enemies.length) {
-    const picks = recommendHeroes({ enemies, allies, lane: state.lane, myPool: state.pool });
+    const picks = recommendHeroes({ enemies, allies, lane: state.lane, myPool: state.pool, live: liveFor(state.draft.enemy) });
     const c = el("div", { className: "card" }, `<h2>Best picks for ${laneLabel}</h2>`);
     picks.forEach((p) => {
       const row = el("div", { className: "pick" },
@@ -196,7 +250,7 @@ function renderLog() {
 
   const foes = Object.entries(agg((x) => x.enemies)).map(([h, s]) => [h, s, s.t - s.w]).filter((x) => x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 8);
   $("#nemesis").innerHTML = foes.length
-    ? `<table><tr><th>Enemy</th><th>Losses</th><th>Faced</th><th>Counters</th></tr>${foes.map(([h, s, l]) => `<tr><td>${esc(h)}</td><td class="l">${l}</td><td>${s.t}</td><td class="muted">${esc((HARD_COUNTERS[h] || []).slice(0, 3).join(", ") || "–")}</td></tr>`).join("")}</table>`
+    ? `<table><tr><th>Enemy</th><th>Losses</th><th>Faced</th><th>Counters</th></tr>${foes.map(([h, s, l]) => `<tr><td>${esc(h)}</td><td class="l">${l}</td><td>${s.t}</td><td class="muted">${esc(countersOf(h).slice(0, 3).join(", ") || "–")}</td></tr>`).join("")}</table>`
     : `<p class="muted">No losses yet.</p>`;
 
   const box = $("#matches"); box.innerHTML = "";
@@ -241,4 +295,4 @@ function renderPool() {
 $("#poolSearch").addEventListener("input", renderPool);
 
 function refresh() { renderSlots(); renderGrid(); renderResults(); }
-renderLanes(); renderRoles(); refresh();
+renderLanes(); renderRank(); renderRoles(); refresh();

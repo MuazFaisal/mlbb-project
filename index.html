@@ -87,6 +87,11 @@
     <div class="card">
       <h2>My lane</h2>
       <div class="chips" id="lanes"></div>
+      <label class="muted" style="display:block;margin-top:10px">Win-rate stats from rank
+        <select id="rank" style="margin-left:6px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px">
+          <option value="all">All</option><option value="epic">Epic</option><option value="legend">Legend</option>
+          <option value="mythic">Mythic</option><option value="honor">Mythical Honor</option><option value="glory">Mythical Glory</option>
+        </select></label>
     </div>
 
     <div class="card">
@@ -129,8 +134,14 @@
       <div class="grid" id="poolGrid" style="max-height:none"></div>
     </div>
   </section>
+  <p class="muted" style="text-align:center;margin-top:24px">
+    Live stats powered by <a href="https://arena.rone.dev" style="color:var(--accent)">Rone Arena API</a> (ridwaanhall / RoneAI).
+    Hero list and counters from <a href="https://github.com/p3hndrx/MLBB-API" style="color:var(--accent)">p3hndrx/MLBB-API</a>.
+    Game data © Moonton (Mobile Legends: Bang Bang). Unofficial fan project, not affiliated with or endorsed by Moonton.
+  </p>
 </main>
 
+<script src="js/hero-snapshot.js"></script>
 <script src="js/heroes.js"></script>
 <script src="js/advisor.js"></script>
 <script src="js/app.js"></script>
