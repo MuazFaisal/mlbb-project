@@ -14,7 +14,7 @@ const state = {
   side: "enemy",
   role: "All",
   draft: { enemy: [], ally: [], me: [] },
-  pool: new Set(store.get("pool", [])),
+  pool: new Set(store.get("pool", DEFAULT_POOL)),
   log: store.get("log", []),
 };
 
@@ -125,12 +125,13 @@ function renderResults() {
   }
 
   if (me) {
-    const it = recommendItems({ me, enemies });
+    const it = recommendItems({ me, enemies, lane: state.lane });
     const counterSet = new Set(it.counters.map((x) => x.item));
     const c = el("div", { className: "card" }, `<h2>Build for ${esc(me.name)}</h2>`);
     const ol = el("ol", { className: "items" });
     it.final.forEach((i) => ol.append(el("li", { className: counterSet.has(i) ? "counter" : "", textContent: i })));
     c.append(ol);
+    if (HERO_TIPS[me.name]) c.append(el("p", { style: "margin:10px 0 0" }, `<b>Tip:</b> ${esc(HERO_TIPS[me.name])}`));
     if (it.counters.length) {
       c.append(el("p", { className: "muted", style: "margin:10px 0 4px" }, "Gold border = counter item already put in your build. Other counter items you can swap in:"));
       const ul = el("ul", { className: "plain" });

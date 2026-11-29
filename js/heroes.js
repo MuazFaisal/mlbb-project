@@ -190,3 +190,22 @@ const CORE_BUILDS = {
   "Support-magic": ["Roam boots", "Fleeting Time", "Enchanted Talisman", "Oracle", "Athena's Shield", "Immortality"],
   "Support-phys": ["Roam boots", "Dominance Ice", "Antique Cuirass", "Athena's Shield", "Oracle", "Immortality"],
 };
+
+// Builds for your main heroes (override the role default above).
+const HERO_BUILDS = {
+  "Freya": ["Warrior Boots", "Corrosion Scythe", "War Axe", "Golden Staff", "Queen's Wings", "Malefic Roar"],
+  "Esmeralda": ["Warrior Boots", "Feather of Heaven", "Starlium Scythe", "Concentrated Energy", "Athena's Shield", "Antique Cuirass"],
+  "Tigreal": ["Roam boots", "Dominance Ice", "Antique Cuirass", "Athena's Shield", "Guardian Helmet", "Immortality"],
+  "Atlas": ["Roam boots", "Fleeting Time", "Dominance Ice", "Athena's Shield", "Antique Cuirass", "Immortality"],
+};
+
+// Quick tips for your main heroes.
+const HERO_TIPS = {
+  "Freya": "Stack Sacred Orbs before you fight. Jump on the marksman or mage with skill 1, then ult for the extra attack speed.",
+  "Esmeralda": "Steal enemy shields with your passive. Fight long trades — you win them. Weak to anti-heal (Baxia, Dominance Ice, Sea Halberd).",
+  "Tigreal": "Ult only when 3+ enemies are close together. Flicker + ult from a bush is your best engage. Stay alive for the next fight.",
+  "Atlas": "Ult from a bush or behind a wall. Tell your team before you go in. Save Flicker to reach the backline.",
+};
+
+// Starting hero pool (you can change it in the My heroes tab).
+const DEFAULT_POOL = ["Freya", "Esmeralda", "Tigreal", "Atlas"];

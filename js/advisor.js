@@ -54,15 +54,19 @@ function recommendHeroes({ enemies, allies, lane, myPool }) {
     return { hero: h, score, why };
   });
 
-  return results.sort((x, y) => y.score - x.score || x.hero.name.localeCompare(y.hero.name)).slice(0, 6);
+  results.sort((x, y) => y.score - x.score || x.hero.name.localeCompare(y.hero.name));
+  // Top 6, plus your own heroes for this lane so you always see how they match up
+  const top = results.slice(0, 6);
+  results.slice(6).forEach((r) => { if (myPool.has(r.hero.name)) top.push(r); });
+  return top;
 }
 
 // ---------- Items ----------
-function recommendItems({ me, enemies }) {
+function recommendItems({ me, enemies, lane }) {
   const e = countTags(enemies);
   const role = me.role;
   const key = `${role}-${me.dmg}`;
-  const core = [...(CORE_BUILDS[key] || CORE_BUILDS[`${role}-phys`] || CORE_BUILDS["Fighter-phys"])];
+  const core = [...(HERO_BUILDS[me.name] || CORE_BUILDS[key] || CORE_BUILDS[`${role}-phys`] || CORE_BUILDS["Fighter-phys"])];
   const counters = [];
   const add = (item, why) => { if (!counters.find((c) => c.item === item)) counters.push({ item, why }); };
   const isTanky = ["Tank", "Support"].includes(role) || me.tags.includes("tank");
@@ -99,7 +103,11 @@ function recommendItems({ me, enemies }) {
   if ((n(e, "burst") >= 2 || n(e, "role:Assassin") >= 2) && isCarry) add("Immortality", "revive vs their burst / assassins");
 
   // Boots
-  const bootIdx = core.findIndex((i) => /Boots|boots/.test(i));
+  let bootIdx = core.findIndex((i) => /Boots|boots/.test(i));
+  // Lane-aware boots: roam/jungle boots only in their lane
+  if (bootIdx >= 0 && lane === "roam" && !/Roam/.test(core[bootIdx])) core[bootIdx] = "Roam boots";
+  else if (bootIdx >= 0 && lane === "jungle" && !/Jungle/.test(core[bootIdx])) core[bootIdx] = "Jungle boots (Retribution)";
+  else if (bootIdx >= 0 && !["roam", "jungle"].includes(lane) && /Roam|Jungle/.test(core[bootIdx])) core[bootIdx] = "Warrior Boots";
   if (bootIdx >= 0 && !/Jungle|Roam/.test(core[bootIdx])) {
     if (n(e, "cc") >= 3 || e.magic >= 3) core[bootIdx] = "Tough Boots";
     else if (e.phys >= 4) core[bootIdx] = "Warrior Boots";
